@@ -9,6 +9,7 @@ import sys
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Mapping, Sequence
 
 try:
     from .schema import (
@@ -416,6 +417,9 @@ def refractory(flags, hop_s: float, refractory_s: float) -> list:
             out.append(idx)
             last_t = t
     return out
+
+def sweep_precisions(model: Mapping[str, Any], configs: Sequence[Mapping[str, Any]]) -> tuple[dict, ...]:
+    
 
 
 #######################################################
