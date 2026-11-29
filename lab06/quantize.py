@@ -110,6 +110,7 @@ def select_calibration(activations: Sequence[Sample],
 ########################################
 # start filling in the code from here.
 #########################################
+    
 
 def quantize_tensor(t: Tensor, bits: int = DEFAULT_BITS,
                     granularity: str = "per_tensor", symmetric: bool = True,
@@ -316,6 +317,43 @@ def pareto_front(points: Sequence[Mapping[str, Any]],
         if not beaten:
             front.append(i)
     return tuple(front)
+
+def sweep_precisions(model: Mapping[str, Any],
+                     configs: Sequence[Mapping[str, Any]]) -> tuple[dict, ...]:
+    """Evaluate multiple precision configurations against one model."""
+    tensors = list(model["tensors"])
+
+    activations = tuple(model.get("activations") or ())
+    if not activations:
+        raise TensorError("no activation samples; INT8 builds cannot be calibrated")
+
+    all_values = tuple(v for sample in activations for v in sample.data)
+
+    rows: list[dict] = []
+    seen_labels: set[str] = set()
+
+    for config in configs:
+        label = str(config.get("label") or config.get("precision") or "")
+        if label in seen_labels:
+            raise TensorError(f"duplicate configuration label {label!r}")
+        seen_labels.add(label)
+
+        calibration = str(config.get("calibration", "all"))
+        calibration_values = select_calibration(activations, policy=calibration)
+
+        row = precision_row(
+            model_name=str(model["name"]),
+            config=config,
+            tensors=tensors,
+            calibration_values=calibration_values,
+            all_values=all_values,
+        )
+        rows.append(row)
+
+    if not rows:
+        raise TensorError("no precision configurations were provided")
+
+    return tuple(rows)
 
 
 if __name__ == "__main__":
