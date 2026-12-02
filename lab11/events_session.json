@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0",
+  "lab": "lab11",
+  "generated": "2026-12-02T18:38:39.045011+00:00",
+  "device_id": "local-workstation",
+  "audio": {
+    "name": "test_voice.wav",
+    "source": "/home/student/ENEE459L/lab11/test_voice.wav",
+    "sha256": "d6251b74749d36d6919806fc0c5a9ca7594a0fe896ab0763791dd5135d1c5f39",
+    "sample_rate": 44100,
+    "channels": 1,
+    "bit_depth": 16,
+    "seconds": 10.0,
+    "samples": 441000
+  },
+  "conditions": {
+    "power_mode": "MAXN",
+    "jetpack": "6.0",
+    "trt_version": "8.6.2",
+    "cuda_version": "12.2",
+    "compute_capability": "8.7"
+  },
+  "plan": {
+    "sample_rate": 44100,
+    "block_ms": 10.0,
+    "ring_blocks": 16,
+    "window_s": 1.0,
+    "hop_s": 0.1,
+    "k": 3,
+    "n": 5,
+    "threshold": 0.6,
+    "enter": 0.6,
+    "leave": 0.4,
+    "refractory_s": 1.0,
+    "collar_s": 0.5,
+    "event_s": 0.5,
+    "infer_ms": 5.0,
+    "ft_per_hour_max": 6.0,
+    "stated": {
+      "ring_ms": 160.0,
+      "latency_ms": 805.0,
+      "decisions_per_hour": 36000.0
+    }
+  },
+  "events": {
+    "collar_s": 0.5,
+    "predicted_s": [
+      1.0,
+      3.2,
+      8.0
+    ],
+    "truth_s": [
+      1.0,
+      3.0
+    ],
+    "log": [
+      {
+        "onset_s": 1.0,
+        "index": 10,
+        "score": 0.772735730815069,
+        "windows": 5
+      },
+      {
+        "onset_s": 3.2,
+        "index": 32,
+        "score": 0.8987524420660552,
+        "windows": 5
+      },
+      {
+        "onset_s": 8.0,
+        "index": 80,
+        "score": 0.7400301315485852,
+        "windows": 5
+      }
+    ]
+  },
+  "record": {
+    "match_before": {
+      "matches": [
+        {
+          "truth_s": 1.0,
+          "predicted_s": 0.8,
+          "delta_s": -0.19999999999999996
+        },
+        {
+          "truth_s": 3.0,
+          "predicted_s": 3.0,
+          "delta_s": 0.0
+        }
+      ],
+      "hits": 2,
+      "misses": 0,
+      "false_alarms": 1,
+      "collar_s": 0.5
+    },
+    "rates_before": {
+      "recall": 1.0,
+      "false_alarms": 1,
+      "false_alarms_per_hour": 360.0,
+      "seconds": 10.0
+    },
+    "match_after": {
+      "matches": [
+        {
+          "truth_s": 1.0,
+          "predicted_s": 1.0,
+          "delta_s": 0.0
+        },
+        {
+          "truth_s": 3.0,
+          "predicted_s": 3.2,
+          "delta_s": 0.20000000000000018
+        }
+      ],
+      "hits": 2,
+      "misses": 0,
+      "false_alarms": 1,
+      "collar_s": 0.5
+    },
+    "rates_after": {
+      "recall": 1.0,
+      "false_alarms": 1,
+      "false_alarms_per_hour": 360.0,
+      "seconds": 10.0
+    },
+    "latency_after": {
+      "count": 2,
+      "mean_ms": 100.00000000000009,
+      "median_ms": 100.00000000000009,
+      "worst_ms": 200.00000000000017
+    },
+    "smoothing_trade": {
+      "rate_before": 360.0,
+      "rate_after": 360.0,
+      "rate_factor": 1.0,
+      "recall_before": 1.0,
+      "recall_after": 1.0,
+      "latency_ms": 200.0
+    },
+    "sentences": {
+      "match": "2 hits, 0 misses and 1 false alarms under a 500 ms collar; recall 1.000",
+      "latency": "2 hits, worst 200 ms, median 100 ms, mean 100 ms",
+      "trade": "360.0 false alarms an hour became 360.0, a factor of 1.00; recall 1.000 to 1.000, so the vote gained 0.000 of it and 200 ms of latency"
+    }
+  }
+}
