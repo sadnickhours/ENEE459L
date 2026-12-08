@@ -150,18 +150,94 @@ def rms_skew_ms(hop_ms: float, frame_ms_: float) -> float:
 
 
 def quantisation_floor(hop_ms: float, frame_ms_: float) -> dict[str, Any]:
-    pass
+    if not math.isfinite(hop_ms) or not math.isfinite(frame_ms_):
+        raise ClockError("Inputs must be finite.")
+
+    if hop_ms <= 0 or frame_ms_ <= 0:
+        raise ClockError("Inputs must be positive.")
+
+    a = hop_ms
+    b = frame_ms_
+
+    wc = worst_case_skew_ms(a, b)
+    rms = rms_skew_ms(a, b)
+
+    va = a**2
+    vb = b**2
+
+    dominant = "hop" if a >= b else "frame"
+    share = max(va, vb) / (va + vb)
+
+    return {
+        "worst_case_ms": wc,
+        "rms_ms": rms,
+        "ratio": wc / rms,
+        "dominant": dominant,
+        "dominant_share": share
+    }
 
 
 def stamp_triple(capture_s: float, available_s: float,
                  decided_s: float) -> dict[str, float]:
-    pass
+
+    if not all(math.isfinite(x) for x in
+               (capture_s, available_s, decided_s)):
+        raise ClockError("Timestamps must be finite.")
+
+    if capture_s < 0 or available_s < 0 or decided_s < 0:
+        raise ClockError("Timestamps cannot be negative.")
+
+    c = capture_s
+    a = available_s
+    d = decided_s
+
+    if a < c or d < a:
+        raise ClockError("Invalid timestamp values provided.")
+
+    driver_delay = (a - c) * 1000.0
+    code_delay = (d - a) * 1000.0
+    total_latency = (d - c) * 1000.0
+
+    return {
+        "capture_s": c,
+        "available_s": a,
+        "decided_s": d,
+        "to_available_ms": driver_delay,
+        "to_decided_ms": code_delay,
+        "total_ms": total_latency
+    }
 
 
 def clock_agreement_ms(readings_a: Sequence[float],
                        readings_b: Sequence[float]) -> float:
-    pass
 
+    if readings_a is None or readings_b is None:
+        raise ClockError("Readings cannot be None.")
+
+    a = list(readings_a)
+    b = list(readings_b)
+
+    if len(a) == 0 or len(b) == 0:
+        raise ClockError("Readings cannot be empty.")
+
+    if len(a) != len(b):
+        raise ClockError("Readings must have the same length.")
+
+    worst = 0.0
+
+    for x, y in zip(a, b):
+        if x is None or y is None:
+            raise ClockError("Readings cannot contain None.")
+
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise ClockError("Readings must be finite.")
+
+        diff = abs(x - y)
+
+        if diff > worst:
+            worst = diff
+
+    return worst * 1000.0
 
 def queue_ms(capture_s: float, available_s: float) -> float:
     """The rung nobody measures: capture to first touch, in milliseconds.
