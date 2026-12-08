@@ -139,6 +139,107 @@ def canny_scipy(image_path, output_path="edges_scipy.png", low=20, high=60):
     Image.fromarray(edges.astype(np.uint8)).save(output_path)
     return edges
 
+import numpy as np
+import cv2
+
+
+def otsu_threshold(image: np.ndarray) -> int:
+    # 1. Validate the input image
+    if image.ndim != 2 or image.size == 0:
+        raise ValueError("Image must be non-empty and two-dimensional.")
+
+    # 2. Build the normalized intensity histogram
+    hist = np.bincount(image.ravel(), minlength=256)
+    prob = hist / image.size
+
+    # 3. Calculate cumulative group probabilities
+    omega0 = np.cumsum(prob)
+    omega1 = 1.0 - omega0
+
+    # 4. Calculate cumulative brightness sums
+    intensities = np.arange(256)
+    cumulative_mean = np.cumsum(intensities * prob)
+    total_mean = cumulative_mean[-1]
+
+    # 5. Calculate group mean intensities
+    mu0 = np.zeros(256)
+    mu1 = np.zeros(256)
+
+    valid = (omega0 > 0) & (omega1 > 0)
+
+    mu0[valid] = cumulative_mean[valid] / omega0[valid]
+
+    mu1[valid] = (
+        total_mean - cumulative_mean[valid]
+    ) / omega1[valid]
+
+    # 6. Calculate between-class variance
+    variance = np.zeros(256)
+
+    variance[valid] = (
+        omega0[valid]
+        * omega1[valid]
+        * (mu0[valid] - mu1[valid])**2
+    )
+
+    # Return the threshold that maximizes the variance
+    return int(np.argmax(variance))
+
+
+def otsu_binarize(input_path: str,
+                  output_path: str,
+                  sigma: float = 1.0,
+                  kernel_size: int = 3) -> int:
+
+    # 1. Load the image and convert to grayscale
+    image = cv2.imread(input_path, cv2.IMREAD_GRAYSCALE)
+
+    if image is None:
+        raise ValueError("Could not load the input image.")
+
+    image = image.astype(np.uint8)
+
+    # 2. Apply Gaussian smoothing
+    if sigma > 0:
+        image = cv2.GaussianBlur(
+            image, (0, 0), sigmaX=sigma
+        )
+        image = image.astype(np.uint8)
+
+    # 3. Calculate and apply the Otsu threshold
+    threshold = otsu_threshold(image)
+
+    mask = (image > threshold).astype(np.uint8)
+
+    # 4. Perform morphological opening and closing
+    kernel = np.ones(
+        (kernel_size, kernel_size), dtype=np.uint8
+    )
+
+    mask = cv2.morphologyEx(
+        mask, cv2.MORPH_OPEN, kernel
+    )
+
+    mask = cv2.morphologyEx(
+        mask, cv2.MORPH_CLOSE, kernel
+    )
+
+    # 5. Scale and save the binary image
+    result = mask * 255
+
+    if not cv2.imwrite(output_path, result):
+        raise ValueError("Could not save the output image.")
+
+    return threshold
+
 if __name__ == "__main__":
     detect_faces("face.jpg")
     canny_scipy("face.jpg")
+    threshold = otsu_binarize(
+        "face.jpg",
+        "output.png",
+        sigma=1.0,
+        kernel_size=3
+    )
+
+    print(f"Optimal Otsu threshold: {threshold}")
